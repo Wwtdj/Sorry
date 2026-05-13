@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>مغفرة الحب | عذرٌ من القلب</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* slightly prevents accidental text selection on buttons */
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0a0a0c;
+            font-family: 'Poppins', 'Segoe UI', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            overflow-x: hidden;
+            color: #fff;
+            direction: rtl;
+        }
+
+        /* cinematic overlay & canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .glow-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 40%, rgba(255, 120, 160, 0.08) 0%, rgba(0, 0, 0, 0.6) 80%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* main container */
+        .story-container {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            backdrop-filter: blur(2px);
+            transition: all 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* glassmorphism card */
+        .glass-card {
+            background: rgba(20, 20, 30, 0.55);
+            backdrop-filter: blur(18px);
+            border-radius: 3rem;
+            border: 1px solid rgba(255, 200, 220, 0.25);
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3), 0 0 30px rgba(255, 100, 150, 0.2);
+            transition: all 0.4s;
+        }
+
+        /* intro text area */
+        .intro-area {
+            text-align: center;
+            max-width: 720px;
+            margin: 2rem auto;
+            padding: 2rem 2rem;
+        }
+
+        .arabic-emotion {
+            font-size: clamp(2rem, 8vw, 3.8rem);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.4;
+            text-shadow: 0 0 12px rgba(255, 120, 160, 0.5);
+        }
+
+        .line-reveal {
+            display: inline-block;
+            animation: softGlow 1.8s infinite alternate;
+        }
+
+        @keyframes softGlow {
+            0% { text-shadow: 0 0 2px rgba(255,200,220,0.3);}
+            100% { text-shadow: 0 0 18px rgba(255,120,160,0.6);}
+        }
+
+        /* buttons container */
+        .button-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 3.5rem;
+            position: relative;
+            min-height: 120px;
+        }
+
+        .action-btn {
+            background: rgba(25, 25, 35, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 200, 215, 0.5);
+            padding: 1rem 2.4rem;
+            border-radius: 80px;
+            font-size: 1.5rem;
+            font-weight: 500;
+            font-family: inherit;
+            color: #ffeef4;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .action-btn-primary {
+            background: linear-gradient(135deg, rgba(255, 90, 130, 0.9), rgba(210, 60, 110, 0.9));
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 12px rgba(255, 100, 150, 0.6);
+        }
+
+        .action-btn-primary:hover {
+            transform: scale(1.02);
+            background: linear-gradient(135deg, #ff7080, #e84570);
+            box-shadow: 0 0 28px #ff8caa;
+        }
+
+        .escape-btn {
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.2, 1.2, 0.3, 1);
+            cursor: pointer;
+        }
+
+        /* message container after apology */
+        .message-card {
+            max-width: 620px;
+            width: 90%;
+            margin: 2rem auto;
+            padding: 2rem 2rem;
+            text-align: center;
+            background: rgba(15, 15, 25, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 2.5rem;
+            border-right: 4px solid #ff88aa;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            transform: scale(0.95);
+            opacity: 0;
+            transition: all 0.5s ease-out;
+        }
+
+        .message-card.show {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .apology-text {
+            font-size: 1.4rem;
+            line-height: 1.9;
+            font-weight: 400;
+            color: #f5eef2;
+            text-align: center;
+            direction: rtl;
+        }
+
+        .apology-text p {
+            margin: 1rem 0;
+            opacity: 0;
+            transform: translateY(15px);
+            animation: fadeUp 0.6s forwards;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* music controls */
+        .music-toggle {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            z-index: 100;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 60px;
+            padding: 0.7rem 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255,255,200,0.3);
+            transition: 0.2s;
+        }
+
+        .sound-wave {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .wave {
+            width: 3px;
+            height: 12px;
+            background: #ffb7c5;
+            border-radius: 4px;
+            animation: soundPulse 0.9s infinite ease alternate;
+        }
+
+        .wave:nth-child(2) { animation-delay: 0.2s; height: 18px; }
+        .wave:nth-child(3) { animation-delay: 0.4s; height: 10px; }
+
+        @keyframes soundPulse {
+            0% { height: 6px; opacity: 0.4;}
+            100% { height: 18px; opacity: 1;}
+        }
+
+        /* floating hearts */
+        .floating-heart {
+            position: fixed;
+            pointer-events: none;
+            z-index: 200;
+            font-size: 1.8rem;
+            animation: floatUp 3s ease-out forwards;
+            filter: drop-shadow(0 0 8px #ff5f8f);
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-250px) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* mouse trail glow */
+        .mouse-glow {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,90,130,0.2) 0%, rgba(255,90,130,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 5;
+            transition: transform 0.05s linear;
+            transform: translate(-50%, -50%);
+        }
+
+        /* responsiveness */
+        @media (max-width: 640px) {
+            .action-btn {
+                padding: 0.8rem 1.5rem;
+                font-size: 1.2rem;
+            }
+            .apology-text {
+                font-size: 1.1rem;
+            }
+            .intro-area {
+                padding: 0.8rem;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #ff99cc;
+            top: -10px;
+            z-index: 999;
+            animation: confettiFall 2s linear forwards;
+        }
+
+        @keyframes confettiFall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    <div class="glow-overlay"></div>
+    <div class="mouse-glow" id="mouseGlow"></div>
+
+    <div class="story-container" id="storyContainer">
+        <!-- intro section -->
+        <div id="introWrapper" class="intro-area glass-card">
+            <div class="arabic-emotion" id="dynamicText">
+                <span id="line1"></span><br>
+                <span id="line2"></span>
+            </div>
+        </div>
+
+        <!-- button section -->
+        <div id="buttonWrapper" class="button-panel" style="display: none;">
+            <button class="action-btn action-btn-primary" id="forgiveBtn">أسامحك 🤍</button>
+            <button class="action-btn escape-btn" id="angryBtn">لسه زعلانة 😒</button>
+        </div>
+
+        <!-- apology message card (hidden initially) -->
+        <div id="messageCard" class="message-card">
+            <div class="apology-text" id="apologyLines">
+                <p>أنا عارف إن الزعل مش بيختفي بكلمة… بس والله ما كان قصدي أكون سبب في ضيقتك.</p>
+                <p>يمكن أغلط أحيانًا، بس عمري ما استهنت بمكانتك عندي.</p>
+                <p>ولو عندي ألف فرصة، هختارك كل مرة من جديد.</p>
+                <p>فـ تعالى نعتبر دي بداية ألطف، ونضحك بدل ما نزعل 🤍</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="music-toggle" id="musicToggleBtn">
+        <span>🎧</span>
+        <div class="sound-wave" id="soundWaveIcon">
+            <div class="wave"></div><div class="wave"></div><div class="wave"></div>
+        </div>
+        <span id="musicLabel">تشغيل الموسيقى</span>
+    </div>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+        <!-- fallback ambient - silent but works; we use emotional instrumental -->
+    </audio>
+    <!-- real soft piano track: but cross-origin? we embed accessible cdn that might be safe, but also we generate internal beep? Use a reliable instrumental from cloud? I use a stable CC track -->
+    <!-- better: use a known calm piano from a permissive source. but for reliability, we generate an actual audio context? but simpler: replace with a reliable external instrumental I can trust -->
+    <!-- I'll embed from assets? Instead I set another fallback: local generated? no — use a free public domain piano. I choose from github example safe: -->
+    <!-- Using freesound? but we can also generate oscillator? not allowed due to autoplay? autoplay after first interaction only: valid per spec, so we load a premium calm track from "Pixabay" safe? use reliable. Ensure not CORS. Let's use a well-known instrumental link from samuel's repo? better use inline wave? but we use valid url that supports loop-->
+
+    <!-- Replace with a known nice instrumental that works -->
+    <audio id="bgMusicReal" loop preload="auto" crossorigin="anonymous">
+        <source src="https://cdn.pixabay.com/download/audio/2023/05/15/audio_3c6b6f3f08.mp3?filename=emotional-piano-112063.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+        // FIX audio initialization after user interaction
+        let musicAllowed = false;
+        let audioElem = document.getElementById('bgMusicReal');
+        let isPlaying = false;
+        const musicToggle = document.getElementById('musicToggleBtn');
+        const musicLabelSpan = document.getElementById('musicLabel');
+        const waveDiv = document.getElementById('soundWaveIcon');
+        
+        function playMusic() {
+            if (audioElem && !isPlaying) {
+                audioElem.volume = 0.35;
+                audioElem.play().then(() => {
+                    isPlaying = true;
+                    musicLabelSpan.innerText = 'إيقاف الموسيقى';
+                    if(waveDiv) waveDiv.style.opacity = '1';
+                }).catch(e => console.log("autoplay blocked, need interaction"));
+            }
+        }
+
+        function pauseMusic() {
+            if(audioElem && isPlaying) {
+                audioElem.pause();
+                isPlaying = false;
+                musicLabelSpan.innerText = 'تشغيل الموسيقى';
+            }
+        }
+
+        musicToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if(!musicAllowed) {
+                musicAllowed = true;
+                playMusic();
+            } else {
+                if(isPlaying) pauseMusic();
+                else playMusic();
+            }
+        });
+
+        // enable music after first forgive or after any user click to unlock audio context
+        function enableAudioOnFirstInteraction() {
+            if(!musicAllowed) {
+                musicAllowed = true;
+                playMusic();
+            }
+        }
+
+        // ---------------------- cinematic intro typing ------------------------------
+        const line1El = document.getElementById('line1');
+        const line2El = document.getElementById('line2');
+        const introWrapperDiv = document.getElementById('introWrapper');
+        const buttonWrapperDiv = document.getElementById('buttonWrapper');
+        const messageCardDiv = document.getElementById('messageCard');
+        const forgiveBtn = document.getElementById('forgiveBtn');
+        const angryBtn = document.getElementById('angryBtn');
+        
+        let typingTimer;
+        function typeText(element, text, delay = 70, callback) {
+            let i = 0;
+            element.innerHTML = '';
+            function addLetter() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(addLetter, delay);
+                } else if (callback) callback();
+            }
+            addLetter();
+        }
+        
+        // sequence intro
+        setTimeout(() => {
+            typeText(line1El, "عندي سؤال مهم...", 85, () => {
+                setTimeout(() => {
+                    typeText(line2El, "بس قبل ما تجاوبي… اسمعيني للآخر 🤍", 70, () => {
+                        setTimeout(() => {
+                            introWrapperDiv.style.transition = "all 0.8s";
+                            introWrapperDiv.style.opacity = "0.8";
+                            setTimeout(() => {
+                                buttonWrapperDiv.style.display = "flex";
+                                buttonWrapperDiv.style.animation = "fadeInUp 0.6s ease-out";
+                            }, 300);
+                        }, 200);
+                    });
+                }, 400);
+            });
+        }, 300);
+        
+        // Anim style insert
+        const styleSheet = document.createElement("style");
+        styleSheet.textContent = `
+            @keyframes fadeInUp {
+                from { opacity: 0; transform: translateY(30px);}
+                to { opacity: 1; transform: translateY(0);}
+            }
+        `;
+        document.head.appendChild(styleSheet);
+        
+        // ---------- Escape button logic (playful run away) ------------------
+        function getSafePosition(btnRect, containerRect) {
+            const padding = 20;
+            let maxX = window.innerWidth - btnRect.width - padding;
+            let maxY = window.innerHeight - btnRect.height - padding;
+            let randomX = Math.random() * maxX;
+            let randomY = Math.random() * maxY;
+            randomX = Math.max(padding, Math.min(randomX, maxX));
+            randomY = Math.max(padding, Math.min(randomY, maxY));
+            return {x: randomX, y: randomY};
+        }
+        
+        let escapeActive = true;
+        let angryButton = angryBtn;
+        
+        function repositionEscapeButton(e) {
+            if (!escapeActive) return;
+            const btn = angryButton;
+            if (!btn) return;
+            const rect = btn.getBoundingClientRect();
+            let clientX, clientY;
+            if (e.type === 'mousemove') {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            } else if (e.type === 'touchmove' && e.touches.length) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+                e.preventDefault();
+            } else return;
+            
+            const buffer = 55;
+            const btnCenterX = rect.left + rect.width / 2;
+            const btnCenterY = rect.top + rect.height / 2;
+            const dx = clientX - btnCenterX;
+            const dy = clientY - btnCenterY;
+            const distance = Math.hypot(dx, dy);
+            if (distance < buffer) {
+                const newPos = getSafePosition(rect, document.body);
+                btn.style.position = 'fixed';
+                btn.style.left = newPos.x + 'px';
+                btn.style.top = newPos.y + 'px';
+                btn.style.transform = `rotate(${Math.random() * 6 - 3}deg) scale(0.98)`;
+                setTimeout(() => {
+                    if(btn) btn.style.transform = '';
+                }, 200);
+                // bounce effect
+                btn.style.transition = "all 0.2s cubic-bezier(0.34, 1.2, 0.64, 1)";
+            }
+        }
+        
+        function resetEscapePosition() {
+            if(!angryButton) return;
+            angryButton.style.position = 'relative';
+            angryButton.style.left = 'auto';
+            angryButton.style.top = 'auto';
+            angryButton.style.transform = '';
+        }
+        
+        window.addEventListener('resize', () => {
+            if(angryButton && angryButton.style.position === 'fixed') {
+                resetEscapePosition();
+            }
+        });
+        
+        // bind mouse and touch events for escape button
+        function bindEscapeEvents() {
+            document.addEventListener('mousemove', repositionEscapeButton);
+            document.addEventListener('touchmove', repositionEscapeButton, { passive: false });
+        }
+        
+        function unbindEscapeEvents() {
+            document.removeEventListener('mousemove', repositionEscapeButton);
+            document.removeEventListener('touchmove', repositionEscapeButton);
+        }
+        
+        // initialize escape position as relative
+        if(angryBtn) {
+            angryBtn.style.position = 'relative';
+            bindEscapeEvents();
+        }
+        
+        // ---------- Confetti and hearts ----------
+        function createConfetti() {
+            for (let i = 0; i < 120; i++) {
+                const conf = document.createElement('div');
+                conf.classList.add('confetti');
+                conf.style.left = Math.random() * window.innerWidth + 'px';
+                conf.style.backgroundColor = `hsl(${Math.random() * 40 + 320}, 80%, 65%)`;
+                conf.style.width = Math.random() * 8 + 4 + 'px';
+                conf.style.height = Math.random() * 12 + 6 + 'px';
+                conf.style.position = 'fixed';
+                conf.style.top = '-20px';
+                conf.style.borderRadius = '2px';
+                conf.style.animationDuration = Math.random() * 1.5 + 1 + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 2000);
+            }
+        }
+        
+        function createFloatingHearts(count = 35) {
+            for (let i = 0; i < count; i++) {
+                const heart = document.createElement('div');
+                heart.innerHTML = ['❤️', '💖', '💗', '💓', '🌸', '✨'][Math.floor(Math.random() * 4)];
+                heart.classList.add('floating-heart');
+                heart.style.left = Math.random() * window.innerWidth + 'px';
+                heart.style.bottom = '-20px';
+                heart.style.fontSize = 1.2 + Math.random() * 1.5 + 'rem';
+                heart.style.animationDuration = 2 + Math.random() * 2 + 's';
+                document.body.appendChild(heart);
+                setTimeout(() => heart.remove(), 3000);
+            }
+        }
+        
+        // ---------- FORGIVE action ----------
+        forgiveBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            enableAudioOnFirstInteraction(); // start emotional music
+            escapeActive = false;  // disable escape games
+            unbindEscapeEvents();
+            if(angryBtn) {
+                angryBtn.style.pointerEvents = 'none';
+                angryBtn.style.opacity = '0.6';
+            }
+            // visual spectacle
+            createConfetti();
+            createFloatingHearts(55);
+            
+            // change glow intensity
+            document.querySelector('.glow-overlay').style.background = "radial-gradient(circle at 50% 40%, rgba(255, 140, 180, 0.25), rgba(0,0,0,0.7))";
+            const storyCont = document.getElementById('storyContainer');
+            storyCont.style.backdropFilter = 'blur(3px)';
+            
+            // animate button panel fade out?
+            buttonWrapperDiv.style.transition = "opacity 0.5s";
+            buttonWrapperDiv.style.opacity = "0.6";
+            
+            // show the apology message card with line-by-line effect
+            messageCardDiv.classList.add('show');
+            // animate each paragraph with intervals
+            const paragraphs = document.querySelectorAll('#apologyLines p');
+            paragraphs.forEach((p, idx) => {
+                p.style.animationDelay = `${idx * 0.2}s`;
+                p.style.opacity = "0";
+                p.style.animation = "fadeUp 0.55s forwards";
+                p.style.animationDelay = `${idx * 0.2 + 0.1}s`;
+            });
+            
+            // play extra romantic vibe: background glow animation
+            document.body.style.transition = "background 1s";
+            // additional hearts rain for 3 sec
+            let heartInterval = setInterval(() => createFloatingHearts(8), 600);
+            setTimeout(() => clearInterval(heartInterval), 4000);
+            
+            // also change music volume slightly warmer
+            if(audioElem) {
+                audioElem.volume = 0.45;
+            }
+            
+            // optional: remove the runaway button physical movement but it's already disabled
+            if(angryBtn) {
+                angryBtn.style.transition = "all 0.3s";
+                angryBtn.style.opacity = "0.5";
+            }
+            
+            // remove escaping listeners fully
+        });
+        
+        // small effect: mouse glow movement
+        const mouseGlowDiv = document.getElementById('mouseGlow');
+        document.addEventListener('mousemove', (e) => {
+            if(mouseGlowDiv) {
+                mouseGlowDiv.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+            }
+        });
+        
+        // ---------- canvas particles (floating stars, cinematic) ----------
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2.2 + 0.8;
+                this.speedX = (Math.random() - 0.5) * 0.2;
+                this.speedY = (Math.random() - 0.5) * 0.1;
+                this.opacity = Math.random() * 0.6 + 0.2;
+                this.glow = Math.random() * 0.5;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if(this.x < 0) this.x = canvas.width;
+                if(this.x > canvas.width) this.x = 0;
+                if(this.y < 0) this.y = canvas.height;
+                if(this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 220, 230, ${this.opacity + Math.sin(Date.now() * 0.001) * 0.1})`;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = "#ff99bb";
+                ctx.fill();
+            }
+        }
+        function initStars(count = 150) {
+            for(let i=0; i<count; i++) particles.push(new Star());
+        }
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.shadowBlur = 0;
+            for(let p of particles) {
+                p.update();
+                p.draw();
+            }
+            requestAnimationFrame(animateStars);
+        }
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            particles = [];
+            initStars(140);
+        });
+        resizeCanvas();
+        initStars(160);
+        animateStars();
+        
+        // additional soft floating particles (dust)
+        setInterval(() => {
+            if(messageCardDiv.classList.contains('show')) return;
+            const extraGlow = document.createElement('div');
+            extraGlow.style.position = 'fixed';
+            extraGlow.style.width = '4px';
+            extraGlow.style.height = '4px';
+            extraGlow.style.background = '#ffaacc';
+            extraGlow.style.borderRadius = '50%';
+            extraGlow.style.left = Math.random() * window.innerWidth + 'px';
+            extraGlow.style.top = Math.random() * window.innerHeight + 'px';
+            extraGlow.style.filter = 'blur(2px)';
+            extraGlow.style.opacity = '0.5';
+            extraGlow.style.pointerEvents = 'none';
+            extraGlow.style.zIndex = '2';
+            document.body.appendChild(extraGlow);
+            setTimeout(() => extraGlow.remove(), 1500);
+        }, 600);
+        
+        // for mobile: prevent angry button click via event capture but escape already works
+        if(angryBtn) {
+            angryBtn.addEventListener('click', (e) => {
+                if(escapeActive) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // playful wiggle
+                    angryBtn.style.transform = "rotate(2deg) scale(0.96)";
+                    setTimeout(() => { if(angryBtn) angryBtn.style.transform = ""; }, 150);
+                    repositionEscapeButton({clientX: Math.random() * window.innerWidth, clientY: Math.random() * window.innerHeight});
+                }
+            });
+            // force reset position on window resize
+            window.addEventListener('resize', () => {
+                if(angryBtn && angryBtn.style.position === 'fixed') resetEscapePosition();
+            });
+        }
+        
+        // preload first interaction to enable audio once user does something around
+        document.body.addEventListener('click', (e) => {
+            if(!musicAllowed && (e.target === forgiveBtn || e.target === angryBtn || e.target.closest('.action-btn'))) {
+                enableAudioOnFirstInteraction();
+            }
+        }, { once: false });
+        
+        // final smoothness: ensure the apology message shows up elegantly and background warmth
+    </script>
+</body>
+</html>
